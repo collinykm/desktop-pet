@@ -14,19 +14,28 @@ A macOS desktop companion: a small Claude bot that lives on the screen, has pers
   - `@main struct Desktop_PetApp: App`: SwiftUI entry point. Its `body` has a single `MenuBarExtra` (pawprint icon, Quit button). No `WindowGroup`, on purpose.
   - `AppDelegate`: plugged in with `@NSApplicationDelegateAdaptor`. In `applicationDidFinishLaunching` it creates the pet window: a borderless, transparent `NSWindow` (`isOpaque = false`, `backgroundColor = .clear`, `level = .floating`) whose `contentView` is an `NSHostingView(rootView: PetView())`.
 - `Desktop Pet/PetView.swift`: SwiftUI view showing the `claude-bot` image from `Assets.xcassets`.
-- Design choice: the window *is* the pet (small window that moves), not a full-screen transparent overlay.
+- `Desktop Pet/Life/PetState.swift`: `enum PetState { idle(until: Date), walking(to: CGPoint) }`.
+- `Desktop Pet/Life/PetController.swift`: owns the pet's behavior. A 60 Hz `Timer` (the game loop) runs `nextStep()`. In progress.
+- **Design choice: full-screen transparent overlay.** The window covers the whole screen (`screen.frame`) and never moves; the pet is drawn inside it at a position the controller owns. (This replaced the earlier "window is the pet" approach, a small window moved with `setFrameOrigin`.)
+  - The controller is `@Observable` and holds `position: CGPoint`. `PetView` takes the controller and draws the image with `.position(controller.position)`.
+  - `position` is in **SwiftUI coordinates** (top-left origin, y down, point = image center). Screen values (`NSEvent.mouseLocation`, `NSScreen.frame`/`visibleFrame`) are bottom-left origin, y up. Convert in one helper: `swiftUIY = screenHeight - screenY`.
+  - Click-through: `window.ignoresMouseEvents = true` by default. Each tick, check whether the mouse is over the pet's rect and set `ignoresMouseEvents = !mouseIsOverPet`.
+  - Dragging uses a SwiftUI `DragGesture` that sets `position` (not `WindowDragGesture`, which would drag the whole overlay), with a `.dragged` state that pauses walking.
+  - Behavior is a Markov chain inside the game loop: dice are rolled only when a state ends (idle timer expires or walk target reached), never every tick.
 
 Gotchas already hit:
 - `NSHostingView` sizes the window to its content. Always give images `.resizable().scaledToFit().frame(...)`, or the window becomes huge and blocks clicks.
 - `styleMask` must be exactly `.borderless` (don't combine it with `.titled` or `.fullScreen`).
 - The menu bar icon can be hidden behind the notch or by System Settings → Menu Bar.
+- A full-screen window without `ignoresMouseEvents = true` swallows every click and the Mac looks frozen. Quit from the menu bar or with Cmd+Q in Xcode.
+- The timer captures `[weak self]`, so `AppDelegate` must keep the `PetController` in a property or it is freed immediately and nothing moves.
 
 ## Roadmap
 
 Each phase is meant to be done in its own chat.
 
 ### Phase 1: Make it alive (Swift + AppKit)
-1. **Movement.** A `Timer` (~30–60 Hz) moves the window with `setFrameOrigin`. It walks left and right and turns around at the edges of `NSScreen.main?.visibleFrame`.
+1. **Movement.** Make the window full-screen with click-through, then a `Timer` (60 Hz) updates `position`, using `dt` for frame-rate-independent speed. It idles or walks to random targets inside `visibleFrame` (converted to SwiftUI coordinates, with a margin of half the pet's size).
 2. **Animation.** Sprite frames (walk cycle, blink) instead of one still image.
 3. **State machine.** `enum PetState { idle, walking, sleeping, ... }`, with random transitions every few seconds.
 4. **Interaction.** Drag the pet, react to clicks, optional gravity/landing.

@@ -24,20 +24,28 @@ struct Desktop_PetApp: App {
 
 class AppDelegate: NSObject, NSApplicationDelegate {
     var window: NSWindow!
+    var petController: PetController?
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let screen = NSScreen.main!
         window = NSWindow(
-            contentRect: NSRect(x: 200, y:200, width: 300, height: 300),
+            contentRect: screen.frame,
             styleMask: [.borderless,],
             backing: .buffered,
             defer: false
         )
+        window.ignoresMouseEvents = true
+        window.hasShadow = false
         window.isOpaque = false
         window.backgroundColor = .clear
         window.level = .floating
-        let hostingView = NSHostingView(rootView: PetView())
-        window.contentView = hostingView
         
+        petController = PetController(window: window)
+        
+        let hostingView = NSHostingView(rootView: PetView(controller: petController!))
+        window.contentView = hostingView
         window.makeKeyAndOrderFront(nil)
+        
+       
         
     }
 }
