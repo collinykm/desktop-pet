@@ -33,7 +33,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             backing: .buffered,
             defer: false
         )
-        window.ignoresMouseEvents = true
+
         window.hasShadow = false
         window.isOpaque = false
         window.backgroundColor = .clear

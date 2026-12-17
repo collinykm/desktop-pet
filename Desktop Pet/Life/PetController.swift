@@ -11,13 +11,15 @@ import AppKit
 @Observable
 class PetController {
     private let window: NSWindow
-    private var state: PetState = .idle(until: Date())
-    private var lastTick = Date()
+    var state: PetState = .idle(until: Date())
+    var position: CGPoint = .zero
+    
+
     private let walkSpeed: CGFloat = 40
-    private var timer: Timer?
     private var tickRate = 120.0
     private var idleTime: Double = 3
-    var position: CGPoint = .zero
+    
+    private var beingClicked = false
     
     init(window: NSWindow) {
         self.window = window
@@ -27,15 +29,20 @@ class PetController {
     }
     
     private func startMovement() {
-        lastTick = Date()
         let timer = Timer(timeInterval: 1.0 / tickRate, repeats: true) { [weak self] _ in
             self?.tick()
         }
         RunLoop.main.add(timer, forMode: .common)
-        self.timer = timer
     }
     
     private func tick() {
+        let mouse = NSEvent.mouseLocation           // screen coords, origin BOTTOM-left
+        let local = CGPoint(x: mouse.x - window.frame.minX,
+                            y: window.frame.maxY - mouse.y) // flip to SwiftUI's top-left origin
+        let petRect = CGRect(x: position.x - 40, y: position.y - 40, width: 80, height: 80)
+        self.beingClicked = petRect.contains(local)
+        window.ignoresMouseEvents = !self.beingClicked
+        
         // probabilities: if idle, 50% chance of staying idle for another idleTime seconds, 50% of moving
         switch state {
         case .idle(let until):
@@ -71,7 +78,7 @@ class PetController {
         
     }
     
-    private func decideWhatToDo() {
+    func decideWhatToDo() {
         switch self.roll(probabilities: [3, 1], labels: ["idle", "walk"]) {
         case "idle":
             self.state = .idle(until: Date.now.addingTimeInterval(idleTime))

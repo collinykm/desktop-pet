@@ -9,23 +9,31 @@ import Foundation
 import SwiftUI
 
 struct PetView: View {
-    @GestureState var isDraggingWindow = false
-    
-    var dragWindow: some Gesture {
-        WindowDragGesture()
-                    .updating($isDraggingWindow) { _, state, _ in
-                        state = true
-                    }
-    }
     var controller: PetController
+    
+    @State private var dragStart: CGPoint?
+
     
     var body: some View {
         Image("claude-bot")
             .resizable()
             .scaledToFit()
             .frame(width: 80, height: 80)
-            .gesture(dragWindow)
             .position(controller.position)
+            .gesture(
+                DragGesture()
+                    .onChanged { value in
+                        if dragStart == nil { dragStart = controller.position }   // remember where we began
+                        controller.position = CGPoint(
+                            x: dragStart!.x + value.translation.width,
+                            y: dragStart!.y + value.translation.height)
+                        controller.state = .idle(until: Date.now.addingTimeInterval(3))
+                    }
+                    .onEnded { _ in
+                        dragStart = nil
+                        controller.decideWhatToDo()
+                    }
+            )
 
         
 
