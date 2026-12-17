@@ -37,7 +37,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         window.hasShadow = false
         window.isOpaque = false
         window.backgroundColor = .clear
-        window.level = .floating
+        window.level = .popUpMenu
+        window.canHide = false
         
         petController = PetController(window: window)
         

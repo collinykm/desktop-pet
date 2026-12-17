@@ -15,7 +15,7 @@ struct PetView: View {
 
     
     var body: some View {
-        Image("claude-bot")
+        Image(controller.imageName)
             .resizable()
             .scaledToFit()
             .frame(width: 80, height: 80)

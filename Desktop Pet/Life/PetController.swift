@@ -12,12 +12,17 @@ import AppKit
 class PetController {
     private let window: NSWindow
     var state: PetState = .idle(until: Date())
+    var imageName = "idle_0"
     var position: CGPoint = .zero
     
 
     private let walkSpeed: CGFloat = 40
+    private let acceleration: CGFloat = 60
+    private var speed: CGFloat = 0
     private var tickRate = 120.0
     private var idleTime: Double = 3
+    private var tickCount = 0
+    private var lastAnimationTime = Date.now
     
     private var beingClicked = false
     
@@ -36,6 +41,10 @@ class PetController {
     }
     
     private func tick() {
+        self.tickCount += 1
+        
+        if let (name, time) = animate(lastAnimationTime: self.lastAnimationTime, state: self.state) { self.imageName = name; self.lastAnimationTime = time }
+        
         let mouse = NSEvent.mouseLocation           // screen coords, origin BOTTOM-left
         let local = CGPoint(x: mouse.x - window.frame.minX,
                             y: window.frame.maxY - mouse.y) // flip to SwiftUI's top-left origin
@@ -44,7 +53,7 @@ class PetController {
         window.ignoresMouseEvents = !self.beingClicked
         
         // probabilities: if idle, 50% chance of staying idle for another idleTime seconds, 50% of moving
-        switch state {
+        switch self.state {
         case .idle(let until):
             if Date.now < until {
                 // not done waiting it out
@@ -58,14 +67,22 @@ class PetController {
             
         case .walking(let target):
             if pointsCloseEnough(p1: self.position, p2: target) {
-                //after walking, it always rests
                 self.state = .idle(until: Date.now.addingTimeInterval(idleTime))
+                self.speed = 0
             } else {
                 let dx = target.x - position.x
                 let dy = target.y - position.y
+                let dt = CGFloat(1/tickRate)
                 let distance = (dx * dx + dy * dy).squareRoot()   // Pythagoras: how far away the target is
                 
-                let step = walkSpeed * CGFloat(1.0/tickRate)            // how far it can go this tick
+                let breakingDistance = self.speed * self.speed / (2 * acceleration)
+                if distance <= breakingDistance {
+                    self.speed = max(self.speed - self.acceleration * dt, 8)
+                } else {
+                    self.speed = min(walkSpeed, self.speed + self.acceleration * dt)
+                }
+                print(self.speed)
+                let step = self.speed * dt            // how far it can go this tick
                 
                 if distance <= step {
                     position = target           // close enough: snap to target, then roll the dice
@@ -79,12 +96,12 @@ class PetController {
     }
     
     func decideWhatToDo() {
-        switch self.roll(probabilities: [3, 1], labels: ["idle", "walk"]) {
+        switch roll(probabilities: [1, 1], labels: ["idle", "walk"]) {
         case "idle":
             self.state = .idle(until: Date.now.addingTimeInterval(idleTime))
             
         case "walk":
-            self.state = .walking(to: randomPoint())
+            self.state = .walking(to: randomPoint(self.window))
             
         default:
             return
@@ -94,29 +111,4 @@ class PetController {
     }
     
     
-    private func roll(probabilities: [Int], labels: [String]) -> String {
-        let totalProb = probabilities.reduce(0, +)
-        let diceRoll = Int.random(in: 1...totalProb)
-        var runningSum = 0
-        for i in 0..<probabilities.count{
-            runningSum += probabilities[i]
-            if diceRoll <= runningSum {
-                return labels[i]
-            }
-        }
-        return labels.last!
-    }
-    
-    private func randomPoint() -> CGPoint {
-        let width = Int(self.window.frame.width)
-        let height = Int(self.window.frame.height)
-        return CGPoint(x: Int.random(in: 30...(width - 30)), y: Int.random(in: 30...(height-30)))
-        
-    }
-    
-    private func pointsCloseEnough(p1: CGPoint, p2: CGPoint) -> Bool {
-        let dx = abs(p1.x - p2.x)
-        let dy = abs(p1.y - p2.y)
-        return sqrt(dx*dx + dy*dy) < 10
-    }
 }
