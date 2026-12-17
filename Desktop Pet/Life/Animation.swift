@@ -17,8 +17,11 @@ private var frameIndex = 0
 func animate(lastAnimationTime: Date, state: PetState) -> (name: String, time: Date)? {
     let animation: Animation
     switch state {
-    case .idle:    animation = idleAnimation
-    case .walking: animation = walkAnimation
+        case .idle:    animation = idleAnimation
+        case .walking: animation = walkAnimation
+    
+        case .clicked: return ("blink", Date.now)
+        
     }
 
     guard Date.now.timeIntervalSince(lastAnimationTime) >= animation.frameDuration else { return nil}

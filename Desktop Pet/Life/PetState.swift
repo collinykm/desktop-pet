@@ -10,5 +10,6 @@ import Foundation
 enum PetState {
     case idle(until: Date)
     case walking(to: CGPoint)
+    case clicked
 
 }

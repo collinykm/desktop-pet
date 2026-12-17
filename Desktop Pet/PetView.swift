@@ -21,19 +21,23 @@ struct PetView: View {
             .frame(width: 80, height: 80)
             .position(controller.position)
             .gesture(
-                DragGesture()
+                DragGesture(minimumDistance: 0)
                     .onChanged { value in
                         if dragStart == nil { dragStart = controller.position }   // remember where we began
                         controller.position = CGPoint(
                             x: dragStart!.x + value.translation.width,
                             y: dragStart!.y + value.translation.height)
-                        controller.state = .idle(until: Date.now.addingTimeInterval(3))
+                        controller.state = .clicked
+                        controller.speed = 0
+                        controller.imageName = "blink"
                     }
                     .onEnded { _ in
                         dragStart = nil
+                        controller.imageName = "idle_0"
                         controller.decideWhatToDo()
                     }
             )
+            
 
         
 

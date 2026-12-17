@@ -18,7 +18,7 @@ class PetController {
 
     private let walkSpeed: CGFloat = 40
     private let acceleration: CGFloat = 60
-    private var speed: CGFloat = 0
+    var speed: CGFloat = 0
     private var tickRate = 120.0
     private var idleTime: Double = 3
     private var tickCount = 0
@@ -63,6 +63,7 @@ class PetController {
                 self.decideWhatToDo()
                 
             }
+        case .clicked: return
             
             
         case .walking(let target):
